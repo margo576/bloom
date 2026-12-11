@@ -174,6 +174,10 @@ textarea.input{width:100%;min-height:96px;font-weight:400;font-size:16px}
 .rest-bar{height:6px;border-radius:var(--r-pill);background:var(--pastel-track);margin-top:var(--s3);overflow:hidden}
 .rest-bar i{display:block;height:100%;width:0;background:var(--pastel-btn-text);border-radius:inherit}
 .rest.chain{background:var(--bloom-brand)}
+.rest.hold{background:var(--bloom-brand)}
+.rest.hold .rest-bar{background:var(--pastel-track)}
+.hold-btn{margin-top:var(--s4)}
+.hold-btn+.set-btn{margin-top:var(--s3)}
 .rest-next{font:700 22px/1.2 var(--font-body);margin:2px 0 0}
 @keyframes rest-in{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
 /* modale */
@@ -282,7 +286,7 @@ details[open]{padding-bottom:var(--s5)}
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const X=(id,n,s,r,d,rest,ch,t,st=2.5)=>({id,n,s,r,d,rest,ch,t,st});
+const X=(id,n,s,r,d,rest,ch,t,st=2.5,h=null)=>({id,n,s,r,d,rest,ch,t,st,h});
 /* icônes UI (style Lucide, trait 1.8) */
 const I={
  back:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>',
@@ -302,7 +306,7 @@ A:{n:'Fessiers / ischios + abdos',day:'Monday',dur:'~1 h',after:'',note:'',b:[
  [X('a3','Soulevé de terre roumain',3,'8-10','2 × 8 kg',120,'2 × 10 kg','Dos neutre.',1)],
  [X('a4','Fente bulgare',3,'10 par jambe','2 × 4-6 kg',90,'2 × 6 kg','Buste penché en avant.',1)],
  [X('a5','Hip thrust une jambe',3,'10 par jambe','Poids du corps',60,'Poids du corps','Pause d’1 s en haut. Quand c’est facile, ajoute un haltère de 4-6 kg sur la hanche.',1),
-  X('a6','Gainage latéral',3,'30-40 s par côté','Poids du corps',60,'Poids du corps','',0)],
+  X('a6','Gainage latéral',3,'40 s par côté, dernière 1 min','Poids du corps',60,'Poids du corps','',0,{t:40,last:60,prep:5,sides:2})],
  [X('a7','Crunch machine',3,'12-15','30 kg',60,'45 kg','Enroule le dos, remonte lentement.')]]},
 B:{n:'Haut du corps + abdos',day:'Wednesday',dur:'~1 h 15',after:'Marche inclinée 20-25 min.',note:'',b:[
  [X('b1','Tirage vertical',3,'10-12','20-25 kg',90,'25 kg','Charge modérée.')],
@@ -319,7 +323,7 @@ C:{n:'Full body fessiers / ischios / dos',day:'Friday',dur:'~50 min',after:'Marc
  [X('c4','Rowing poulie basse, prise large',3,'10-12','15-25 kg',90,'15 kg','Barre longue, prise large, coudes ouverts, tire vers le bas de la poitrine.')],
  [X('c5','Kickback poulie',3,'12-15 par jambe','5-7,5 kg',45,'7,5 kg',''),X('c6','Abduction debout poulie',3,'12 par jambe','2,5-5 kg',45,'5 kg','')],
  [X('c7','Pallof press',3,'10 par côté','5-7,5 kg',45,'7,5 kg','')],
- [X('c8','Roue ou planche RKC',3,'8 ou 20 s','Roue sur les genoux',60,'Roue sur les genoux','',0)]]}};
+ [X('c8','Planche RKC',3,'40 s, dernière 1 min','Poids du corps',60,'Poids du corps','',0,{t:40,last:60,prep:5,sides:1})]]}};
 const EX={};for(const k in P)P[k].b.forEach((b,bi)=>b.forEach(e=>EX[e.id]={...e,k,bi}));
 
 /* ===== Données (sur le téléphone) ===== */
@@ -375,6 +379,7 @@ function start(k){
 function setDone(id){
  const S=L.s,e=EX[id];if(full(id))return;
  S.done[id]=nd(id)+1;
+ S.sd=S.sd||{};S.sd[id]=0;if(S.hold&&S.hold.id===id)S.hold=null;
  const o=partner(id);
  if(o&&sup(e.bi)&&nd(o.id)<S.done[id]&&!full(o.id)){
   S.open=o.id;S.bn={t:'chain',x:o.n};
@@ -422,6 +427,7 @@ function exHtml(e,bi){
   <input class="input" id="ch-${e.id}" data-ch="${e.id}" value="${esc(c)}" autocomplete="off" enterkeyhint="done">
   ${e.st?`<button class="icon-btn" data-a="bump" data-v="${e.id}" data-d="1" aria-label="Increase weight">${I.plus}</button>`:''}</div>
   <span class="t-small">Starting weight: <span lang="fr">${esc(e.d)}</span> · rest ${fr(e.rest)}</span></div>
+  ${!f&&e.h?holdBtn(e,n):''}
   ${f?`<p class="ex-complete"><span class="ex-done">${I.check}</span>Exercise complete</p>`:`<button class="btn btn-primary btn-block btn-lg set-btn" data-a="set" data-v="${e.id}">Set done <span>${n+1} / ${e.s}</span></button>`}
  </div>`:'';
  return `<div class="ex ${f?'is-done':''} ${op?'is-open':''}"><div class="ex-row"><button class="ex-head" data-a="open" data-v="${e.id}" aria-expanded="${op}">
@@ -472,7 +478,20 @@ function go(v){V=v;render();scrollTo(0,0)}
 function render(){$('#app').innerHTML=V==='run'&&L.s?run():V==='hist'?hist():V==='done'?done():home();bar()}
 
 /* ===== Minuteur de repos ===== */
+/* durée du maintien pour la série en cours : 40 s, ou 1 min à la dernière série */
+const holdSec=(e,n)=>n>=e.s-1?e.h.last:e.h.t;
+function holdBtn(e,n){
+ const side=(L.s.sd&&L.s.sd[e.id])||0,hs=holdSec(e,n),tot=hs+e.h.prep,two=e.h.sides>1;
+ if(side>=e.h.sides)return `<p class="ex-pair">Both sides done. Tap <b>Set done</b>.</p>`;
+ return `<button class="btn btn-secondary btn-block btn-lg hold-btn" data-a="hold" data-v="${e.id}">${two?`Side ${side+1} · `:''}Start timer · ${tot} s</button>
+ <p class="t-small" style="margin:8px 0 0">${e.h.prep} s to get in position, then hold ${fr(hs)}${n>=e.s-1?' (last set)':''}.</p>`;
+}
 function bar(){
+ const H=L.s&&L.s.hold,el0=$('#bar');
+ if(H&&V==='run'){const e=EX[H.id];el0.hidden=false;el0.className='rest hold';
+  el0.innerHTML=`<div class="rest-row"><div class="rest-body"><span class="t-micro" lang="fr">${esc(e.n)}</span><span class="t-micro">${e.h.sides>1?' · Side '+(H.side+1):''} · Set ${H.set+1}/${e.s}</span>
+  <div class="rest-time" id="ht" role="timer"></div><p id="hp"></p></div><button class="icon-btn" data-a="x" aria-label="Stop timer">${I.x}</button></div><div class="rest-bar"><i id="hb"></i></div>`;
+  tick();return}
  const B=L.s&&L.s.bn,el=$('#bar');
  if(!B||V!=='run'){el.hidden=true;return}
  el.hidden=false;
@@ -487,6 +506,14 @@ function bar(){
 function tick(){
  if(!L.s)return;
  const el=$('#el');if(el)el.textContent=dur(Date.now()-L.s.a);
+ const H=L.s.hold;
+ if(H){const r=Math.max(0,Math.ceil((H.a+(H.prep+H.hold)*1000-Date.now())/1000)),ht=$('#ht'),hp=$('#hp'),hb=$('#hb');
+  if(!r&&!H.done){H.done=true;const e=EX[H.id];L.s.sd=L.s.sd||{};L.s.sd[H.id]=H.side+1;save();if(V==='run')render();return}
+  if(ht){if(!r){ht.textContent='Done';hp.textContent=EX[H.id].h.sides>1&&H.side+1<EX[H.id].h.sides?'Switch sides, then start side 2.':'Hold complete. Tap Set done.'}
+   else if(r>H.hold){ht.textContent=clock(r-H.hold);hp.textContent='Get in position'}
+   else{ht.textContent=clock(r);hp.textContent='Hold'}
+   if(hb)hb.style.width=(100-r/(H.prep+H.hold)*100)+'%'}
+  return}
  const B=L.s.bn,bt=$('#bt');
  if(B&&B.t==='rest'&&bt){const r=Math.max(0,Math.ceil((B.end-Date.now())/1000));bt.textContent=r?clock(r):'Rest complete';
   bt.style.fontSize=r?'':'32px';const bp=$('#bp');if(bp)bp.style.width=(100-r/B.sec*100)+'%'}
@@ -501,12 +528,13 @@ document.addEventListener('click',ev=>{
   case 'go':go(v);break;
   case 'open':S.open=S.open===v?null:v;save();render();break;
   case 'set':setDone(v);break;
-  case 'dot':{const i=+b.dataset.i;S.done[v]=nd(v)===i+1?i:i+1;save();render();break}
+  case 'dot':{const i=+b.dataset.i;S.done[v]=nd(v)===i+1?i:i+1;S.sd=S.sd||{};S.sd[v]=0;if(S.hold&&S.hold.id===v)S.hold=null;save();render();break}
+  case 'hold':{const e=EX[v],n=nd(v);S.sd=S.sd||{};S.hold={id:v,a:Date.now(),prep:e.h.prep,hold:holdSec(e,n),side:S.sd[v]||0,set:n,done:false};save();render();break}
   case 'mode':S.mode[v]=b.dataset.m;save();render();break;
   case 'bump':setCh(v,bump(charge(v),+b.dataset.d,EX[v].st));render();break;
   case 'wu':S.wu[v]=!S.wu[v];if(W.every((w,i)=>S.wu[i]))S.wuo=false;save();render();break;
   case 'wut':{const wd=W.filter((w,i)=>S.wu[i]).length;S.wuo=!(S.wuo??wd<W.length);save();render();break}
-  case 'x':S.bn=null;save();bar();break;
+  case 'x':if(S.hold){S.hold=null;save();render()}else{S.bn=null;save();bar()}break;
   case 'auto':L.cfg.auto=!AUTO();save();render();toast(AUTO()?'Timer will start automatically':'Automatic timer turned off');break;
   case 'recopy':if(S.bn&&S.bn.t==='rest'){const bn=S.bn;copy(String(bn.sec)).then(ok=>{bn.cp=ok;save();bar();toast(ok?'Rest time copied':'Couldn’t copy')})}break;
   case 'finish':ask('Finish and save this workout?','Save workout',finish);break;
