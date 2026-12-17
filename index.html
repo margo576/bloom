@@ -308,12 +308,14 @@ A:{n:'Fessiers / ischios + abdos',day:'Monday',dur:'~1 h',after:'',note:'',b:[
  [X('a5','Hip thrust une jambe',3,'10 par jambe','Poids du corps',60,'Poids du corps','Pause d’1 s en haut. Quand c’est facile, ajoute un haltère de 4-6 kg sur la hanche.',1),
   X('a6','Gainage latéral',3,'40 s par côté, dernière 1 min','Poids du corps',60,'Poids du corps','',0,{t:40,last:60,prep:5,sides:2})],
  [X('a7','Crunch machine',3,'12-15','30 kg',60,'45 kg','Enroule le dos, remonte lentement.')]]},
-B:{n:'Haut du corps + abdos',day:'Wednesday',dur:'~1 h 15',after:'Marche inclinée 20-25 min.',note:'',b:[
+B:{n:'Haut du corps + abdos',day:'Wednesday',dur:'~1 h 15',after:'Marche inclinée 20-25 min.',
+ note:'Charges plafonnées : développé épaules, élévations latérales et extension triceps restent à tes charges actuelles. Quand c’est facile, descends en 3 secondes au lieu d’ajouter du poids. Pas de curl biceps : tes biceps travaillent déjà avec le tirage et les rowings.',
+ w:[W[0],W[1],['Cercles de bras','10 vers l’avant + 10 vers l’arrière'],['Face pull léger','1 × 15, environ la moitié de ta charge']],b:[
  [X('b1','Tirage vertical',3,'10-12','20-25 kg',90,'25 kg','Charge modérée.')],
- [X('b2','Rowing haltère un bras',3,'10-12','6-8 kg',60,'6 kg','Coude légèrement écarté, tire vers la poitrine.',1)],
- [X('b3','Développé épaules haltères',3,'8-10','2 × 4-6 kg',105,'2 × 6 kg','',1)],
- [X('b4','Élévations latérales',3,'12-15','2 × 2-3 kg',60,'2 × 3 kg','',1),X('b5','Face pull',3,'15','7,5-10 kg',60,'12,5 kg','')],
- [X('b6','Curl biceps poulie',3,'12-15','2 × 4-5 kg',60,'7,5 kg (poulie basse)',''),X('b7','Extension triceps poulie',3,'12-15','7,5-10 kg',60,'7,5 kg','')],
+ [X('b10','Rowing haltères sur banc incliné',3,'10-12','2 × 5-6 kg',75,'2 × 5 kg','Banc à 30-45°, poitrine en appui en haut du banc. Coudes ouverts à 45-60°, tire vers le bas de la poitrine, serre les omoplates 1 s, redescends lentement.',1)],
+ [X('b3','Développé épaules haltères',3,'8-10','2 × 4-6 kg',105,'2 × 6 kg','Charge plafonnée : quand c’est facile, descends en 3 s au lieu d’ajouter du poids.',1)],
+ [X('b4','Élévations latérales',3,'12-15','2 × 2-3 kg',60,'2 × 3 kg','Charge plafonnée : quand c’est facile, descends en 3 s au lieu d’ajouter du poids.',1),X('b5','Face pull',3,'15','7,5-10 kg',60,'12,5 kg','')],
+ [X('b7','Extension triceps poulie',3,'12-15','7,5-10 kg',60,'7,5 kg','Charge plafonnée : quand c’est facile, descends en 3 s au lieu d’ajouter du poids.')],
  [X('b8','Relevés de jambes tendues (chaise romaine)',3,'10-12','Poids du corps',45,'Poids du corps','Dos plaqué contre le dossier. Monte les jambes puis enroule le bassin, descends en 3 s sans balancer. Quand 3 × 12 deviennent faciles : suspendue à la barre, genoux pliés puis jambes tendues.',0),
   X('b9','Dead bug lesté',3,'8 par côté','2-3 kg',45,'4 kg','',1)]]},
 C:{n:'Full body fessiers / ischios / dos',day:'Friday',dur:'~50 min',after:'Marche inclinée 10-15 min, optionnelle.',note:'Gêne au bas du dos ou à la hanche : baisse la charge. Si ça persiste, on remplace l’exercice.',b:[
@@ -324,6 +326,8 @@ C:{n:'Full body fessiers / ischios / dos',day:'Friday',dur:'~50 min',after:'Marc
  [X('c5','Kickback poulie',3,'12-15 par jambe','5-7,5 kg',45,'7,5 kg',''),X('c6','Abduction debout poulie',3,'12 par jambe','2,5-5 kg',45,'5 kg','')],
  [X('c7','Pallof press',3,'10 par côté','5-7,5 kg',45,'7,5 kg','')],
  [X('c8','Planche RKC',3,'40 s, dernière 1 min','Poids du corps',60,'Poids du corps','',0,{t:40,last:60,prep:5,sides:1})]]}};
+/* échauffement propre à une séance si défini (séance B), sinon l'échauffement complet */
+const WU=k=>P[k].w||W;
 const EX={};for(const k in P)P[k].b.forEach((b,bi)=>b.forEach(e=>EX[e.id]={...e,k,bi}));
 
 /* ===== Données (sur le téléphone) ===== */
@@ -435,7 +439,7 @@ function exHtml(e,bi){
   <div class="sets">${sets}</div></div>${body}</div>`;
 }
 function run(){
- const S=L.s,p=P[S.k],wd=W.filter((w,i)=>S.wu[i]).length,wo=S.wuo??wd<W.length,all=!next();
+ const S=L.s,p=P[S.k],W=WU(S.k),wd=W.filter((w,i)=>S.wu[i]).length,wo=S.wuo??wd<W.length,all=!next();
  return `<div class="topbar"><button class="icon-btn" data-a="go" data-v="home" aria-label="Back to home">${I.back}</button>
  <span class="topbar-title"><span class="t-micro">Workout ${S.k} · <span class="num" id="el">${dur(Date.now()-S.a)}</span></span><b lang="fr">${p.n}</b></span>
  <button class="btn btn-primary btn-sm" data-a="finish">Finish</button></div>
@@ -532,8 +536,8 @@ document.addEventListener('click',ev=>{
   case 'hold':{const e=EX[v],n=nd(v);S.sd=S.sd||{};S.hold={id:v,a:Date.now(),prep:e.h.prep,hold:holdSec(e,n),side:S.sd[v]||0,set:n,done:false};save();render();break}
   case 'mode':S.mode[v]=b.dataset.m;save();render();break;
   case 'bump':setCh(v,bump(charge(v),+b.dataset.d,EX[v].st));render();break;
-  case 'wu':S.wu[v]=!S.wu[v];if(W.every((w,i)=>S.wu[i]))S.wuo=false;save();render();break;
-  case 'wut':{const wd=W.filter((w,i)=>S.wu[i]).length;S.wuo=!(S.wuo??wd<W.length);save();render();break}
+  case 'wu':S.wu[v]=!S.wu[v];if(WU(S.k).every((w,i)=>S.wu[i]))S.wuo=false;save();render();break;
+  case 'wut':{const W=WU(S.k),wd=W.filter((w,i)=>S.wu[i]).length;S.wuo=!(S.wuo??wd<W.length);save();render();break}
   case 'x':if(S.hold){S.hold=null;save();render()}else{S.bn=null;save();bar()}break;
   case 'auto':L.cfg.auto=!AUTO();save();render();toast(AUTO()?'Timer will start automatically':'Automatic timer turned off');break;
   case 'recopy':if(S.bn&&S.bn.t==='rest'){const bn=S.bn;copy(String(bn.sec)).then(ok=>{bn.cp=ok;save();bar();toast(ok?'Rest time copied':'Couldn’t copy')})}break;
